@@ -102,6 +102,8 @@ class ScreenRecordingPermission {
 
     private static func detect() -> PermissionStatus {
         if #available(macOS 10.15, *) {
+            // local patch: when the user chose to skip screen recording, never probe it (probing shows the system prompt)
+            if Preferences.screenRecordingPermissionSkipped { return .skipped }
             return isGrantedOnSomeDisplay() ? .granted :
                 (Preferences.screenRecordingPermissionSkipped ? .skipped : .notGranted)
         }
