@@ -175,7 +175,18 @@ class Windows {
                 !(Preferences.spacesToShow[App.shortcutIndex] == .visible && !Spaces.visibleSpaces.contains { visibleSpace in window.spaceIds.contains { $0 == visibleSpace } }) &&
                 !(Preferences.spacesToShow[App.shortcutIndex] == .nonVisible && Spaces.visibleSpaces.contains { visibleSpace in window.spaceIds.contains { $0 == visibleSpace } }) &&
                 !(Preferences.screensToShow[App.shortcutIndex] == .showingAltTab && !window.isOnScreen(NSScreen.preferred)) &&
-                (Preferences.showTabsAsWindows || !window.isTabbed))
+                (Preferences.showTabsAsWindows || !window.isTabbed)) &&
+            !isGhostWindow(window)
+    }
+
+    /// local patch: hide "ghost" windows that some apps (Electron apps like Claude or Wispr Flow) keep around invisibly
+    /// - ordered-out windows: they belong to no Space; real windows always do, except minimized/hidden/tabbed/fullscreen ones
+    /// - floating panels (status pills, context menus): their level is above the normal window level
+    private static func isGhostWindow(_ window: Window) -> Bool {
+        guard let wid = window.cgWindowId else { return false }
+        if window.isMinimized || window.isHidden || window.isTabbed || window.isFullscreen { return false }
+        if window.spaceIds.isEmpty { return true }
+        return wid.level() != CGWindowLevelForKey(.normalWindow)
     }
 
     /// Selects the most appropriate main window from a given list of windows.
