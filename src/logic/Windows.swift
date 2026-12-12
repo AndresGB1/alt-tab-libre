@@ -95,6 +95,7 @@ class Windows {
         // workaround: when Preferences > Mission Control > "Displays have separate Spaces" is unchecked,
         // switching between displays doesn't trigger .activeSpaceDidChangeNotification; we get the latest manually
         Spaces.refresh()
+        refreshWsSnapshot()
         for window in list {
             window.updateSpacesAndScreen()
             refreshIfWindowShouldBeShownToTheUser(window)
@@ -179,14 +180,41 @@ class Windows {
             !isGhostWindow(window)
     }
 
-    /// local patch: hide "ghost" windows that some apps (Electron apps like Claude or Wispr Flow) keep around invisibly
-    /// - ordered-out windows: they belong to no Space; real windows always do, except minimized/hidden/tabbed/fullscreen ones
-    /// - floating panels (status pills, context menus): their level is above the normal window level
+    /// local patch (alt-tab-libre): hide "ghost" windows that apps keep around invisibly
+    /// (Electron `show:false` / `orderOut:` windows like in Claude or Wispr Flow, alpha-0 windows like Outlook reminders)
+    /// Same verdict as upstream v11.6.0 PhantomWindowDetector (commit 57edf07), using public CGWindowList data
+    /// instead of SkyLight queries: alpha 0 => ghost; on screen (ordered in) => real; otherwise real only if
+    /// minimized, hidden, tabbed, fullscreen, or parked on a Space that is not currently visible.
+    /// Floating panels (status pills, context menus) are also hidden: their level is above the normal window level.
+    private struct WsSnapshot { let isOnscreen: Bool; let alpha: Double; let level: Int }
+    private static var wsSnapshot = [CGWindowID: WsSnapshot]()
+
+    static func refreshWsSnapshot() {
+        guard let list = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return }
+        var snapshot = [CGWindowID: WsSnapshot]()
+        for w in list {
+            guard let wid = w[kCGWindowNumber as String] as? CGWindowID else { continue }
+            snapshot[wid] = WsSnapshot(
+                isOnscreen: (w[kCGWindowIsOnscreen as String] as? Bool) ?? false,
+                alpha: (w[kCGWindowAlpha as String] as? Double) ?? 1,
+                level: (w[kCGWindowLayer as String] as? Int) ?? 0)
+        }
+        wsSnapshot = snapshot
+    }
+
     private static func isGhostWindow(_ window: Window) -> Bool {
         guard let wid = window.cgWindowId else { return false }
-        if window.isMinimized || window.isHidden || window.isTabbed || window.isFullscreen { return false }
+        if window.isTabbed || window.isMinimized || window.isHidden || window.isFullscreen { return false }
+        // window created after the last snapshot: we know nothing yet; never hide what we can't judge
+        guard let ws = wsSnapshot[wid] else { return false }
+        if ws.alpha == 0 { return true }
+        if ws.level != Int(CGWindowLevelForKey(.normalWindow)) { return true }
+        if ws.isOnscreen { return false }
         if window.spaceIds.isEmpty { return true }
-        return wid.level() != CGWindowLevelForKey(.normalWindow)
+        // ordered out, and legitimately so: parked on a Space that is not on screen
+        if !window.spaceIds.contains(where: { Spaces.visibleSpaces.contains($0) }) { return false }
+        // ordered out with no reason to be
+        return true
     }
 
     /// Selects the most appropriate main window from a given list of windows.
