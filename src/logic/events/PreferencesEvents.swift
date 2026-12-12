@@ -69,8 +69,10 @@ class PreferencesEvents {
     private static func applyUpdatePolicyPreference() {
         GeneralTab.policyLock = true
         let policy = Preferences.updatePolicy
-        SUUpdater.shared().automaticallyDownloadsUpdates = policy == .autoInstall
-        SUUpdater.shared().automaticallyChecksForUpdates = policy == .autoInstall || policy == .autoCheck
+        // alt-tab-libre: never let Sparkle check upstream's feed, whatever the policy says
+        _ = policy
+        SUUpdater.shared().automaticallyDownloadsUpdates = false
+        SUUpdater.shared().automaticallyChecksForUpdates = false
         GeneralTab.policyLock = false
     }
 
@@ -94,7 +96,7 @@ class PreferencesEvents {
             try FileManager.default.createDirectory(at: launchAgentsPath, withIntermediateDirectories: false)
             Logger.debug { launchAgentsPath.absoluteString + " created" }
         }
-        launchAgentsPath.appendPathComponent("com.lwouis.alt-tab-macos.plist", isDirectory: false)
+        launchAgentsPath.appendPathComponent("io.github.andresgb1.alt-tab-libre.plist", isDirectory: false)
         if enabled {
             let data = try PropertyListSerialization.data(fromPropertyList: launchAgentPlist, format: .xml, options: 0)
             try data.write(to: launchAgentsPath, options: [.atomic])

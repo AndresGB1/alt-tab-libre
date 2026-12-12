@@ -92,7 +92,8 @@ class GeneralTab {
     }
 
     @objc static func checkForUpdatesNow(_ sender: Any?) {
-        SUUpdater.shared().checkForUpdates(sender)
+        // alt-tab-libre: no Sparkle feed (upstream feed would offer v11); open this fork's releases page instead
+        NSWorkspace.shared.open(URL(string: App.repository + "/releases")!)
     }
 
     private static func exportSettings() {

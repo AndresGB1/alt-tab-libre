@@ -13,7 +13,8 @@ class App: AppCenterApplication {
     static let name = Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as! String
     static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as! String
     static let licence = Bundle.main.object(forInfoDictionaryKey: "NSHumanReadableCopyright") as! String
-    static let repository = "https://github.com/lwouis/alt-tab-macos"
+    static let repository = "https://github.com/AndresGB1/alt-tab-libre"
+    static let upstreamRepository = "https://github.com/lwouis/alt-tab-macos"
     static let website = "https://alt-tab.app"
     static let appIcon = CGImage.named("app.icns")
     override class var shared: App { super.shared as! App }
@@ -154,8 +155,8 @@ class App: AppCenterApplication {
     }
 
     @objc static func showFeedbackPanel() {
-        initializeFeedbackWindowIfNeeded()
-        showSecondaryWindow(FeedbackWindow.shared!)
+        // alt-tab-libre: the upstream feedback form posts to upstream's issue tracker; send people to this fork's instead
+        NSWorkspace.shared.open(URL(string: App.repository + "/issues/new")!)
     }
 
     @objc static func showDebugWindow() {

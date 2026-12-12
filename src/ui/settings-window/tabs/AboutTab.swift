@@ -16,6 +16,7 @@ class AboutTab {
             NSTextField(wrappingLabelWithString: App.licence),
             HyperlinkLabel(NSLocalizedString("Source code repository", comment: ""), App.repository),
             HyperlinkLabel(NSLocalizedString("Latest releases", comment: ""), App.repository + "/releases"),
+            HyperlinkLabel("Based on AltTab by Louis Pontoise (lwouis)", App.upstreamRepository),
         ], .vertical)
         appText.spacing = GridView.interPadding / 2
         let rowToSeparate = 3
