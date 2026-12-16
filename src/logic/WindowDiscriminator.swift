@@ -24,7 +24,8 @@ class WindowDiscriminator {
         let appSpecificSubrole = openBoard(app) || adobeAudition(app, subrole) || adobeAfterEffects(app, subrole) ||
             steam(app, title, role) || worldOfWarcraft(app, role) || battleNetBootstrapper(app, role) ||
             firefox(app, role, size) || vlcFullscreenVideo(app, role) || sanGuoShaAirWD(app) ||
-            dvdFab(app) || drBetotte(app) || androidEmulator(app, title) || autocad(app, subrole)
+            dvdFab(app) || drBetotte(app) || androidEmulator(app, title) || autocad(app, subrole) ||
+            ggPoker(app, title, role, level)
         guard specialApp || standardSubrole || appSpecificSubrole else {
             Logger.debug { logTemplate("subrole is '\(subrole ?? "nil")' instead of '\(kAXStandardWindowSubrole)'/'\(kAXDialogSubrole)'", app, wid, level, title, subrole, role, size) }
             return false
@@ -169,5 +170,12 @@ class WindowDiscriminator {
     private static func autocad(_ app: Application, _ subrole: String?) -> Bool {
         // AutoCAD uses the undocumented "AXDocumentWindow" subrole
         return (app.bundleIdentifier?.hasPrefix("com.autodesk.AutoCAD") ?? false) && subrole == kAXDocumentWindowSubrole
+    }
+
+    private static func ggPoker(_ app: Application, _ title: String?, _ role: String?, _ level: CGWindowLevel) -> Bool {
+        // GGPoker (and other GGNetwork clients) draw their own windows: the lobby and each table have subrole == AXUnknown
+        // only accept normal-level windows with a title, so popups and overlays stay out
+        return (app.bundleIdentifier?.hasPrefix("com.ggnetwork.") ?? false) && role == kAXWindowRole &&
+            title != nil && title != "" && level == CGWindowLevelForKey(.normalWindow)
     }
 }
